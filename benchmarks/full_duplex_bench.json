@@ -1,0 +1,81 @@
+{
+  "id": "full_duplex_bench",
+  "name": "Full-Duplex-Bench (FDB v1.0 / v1.5 / v2.0 / v3.0)",
+  "description": "A benchmark suite developed by National Taiwan University (NTU) and collaborators for systematically evaluating full-duplex spoken dialogue models and real-time voice agents. Covers four major versions: v1.0 (turn-taking behaviors: pause handling, backchanneling, smooth turn-taking, user interruption), v1.5 (overlap handling across user interruption, backchannel, side conversation, and background speech), v2.0 (live multi-turn WebRTC evaluation with an automated AI examiner across Daily, Correction, Entity Tracking, and Safety tasks), and v3.0 (multi-step tool use under real-world human disfluent speech across 5 disfluency types and 4 domains).",
+  "source": "https://github.com/DanielLin94144/Full-Duplex-Bench | Papers: v1.0 https://arxiv.org/abs/2503.04721 (ASRU 2025), v1.5 https://arxiv.org/abs/2507.23159 (ICASSP 2026), v2.0 https://arxiv.org/abs/2510.07838, v3.0 https://arxiv.org/abs/2604.04847",
+  "datasets": [
+    {
+      "name": "Full-Duplex-Bench (v1.0 / v1.5 / v2.0 / v3.0)",
+      "link": "https://github.com/DanielLin94144/Full-Duplex-Bench",
+      "license": "unknown (code/non-CANDOR data in repo & Google Drive)"
+    },
+    {
+      "name": "CANDOR subsets for FDB v1.0 (candor_pause_handling, candor_turn_taking)",
+      "link": "https://huggingface.co/datasets/betterup/candor-full-duplex-bench",
+      "license": "CANDOR Corpus License (gated)"
+    }
+  ],
+  "metrics": [
+    {
+      "name": "takeover_rate_tor",
+      "definition": "v1.0: Takeover Rate (TOR) measuring unintended turn takeovers during user pauses or turn-taking completion rate.",
+      "calculation": "Number of samples where model takes the floor / total samples (lower is better on pauses; higher is better on real turn-taking)."
+    },
+    {
+      "name": "response_latency_and_stop_latency",
+      "definition": "v1.0/v1.5/v3.0: Stop latency (overlap start until model falls silent) and response latency (turn end or overlap end until model starts speaking).",
+      "calculation": "Measured in seconds using Silero VAD and time-aligned ASR (nvidia/parakeet-tdt-0.6b-v2)."
+    },
+    {
+      "name": "backchannel_freq_and_jsd",
+      "definition": "v1.0: Backchannel frequency and Jensen-Shannon divergence (JSD) relative to human backchannel timing.",
+      "calculation": "Distribution divergence between predicted backchannel timestamps and human reference timings."
+    },
+    {
+      "name": "overlap_behavior_distribution",
+      "definition": "v1.5: Categorical dialogue behavior distribution during overlapping speech (RESPOND, RESUME, UNCERTAIN, UNKNOWN) plus prosody/quality (pitch, intensity, UTMOSv2).",
+      "calculation": "Proportion of each behavior label across 4 overlap scenarios (user interruption, backchannel, talking to others, background speech)."
+    },
+    {
+      "name": "multi_turn_fluency_if_task",
+      "definition": "v2.0: Turn-taking fluency, multi-turn instruction following (IF), and task-specific competence under Fast vs. Slow pacing.",
+      "calculation": "1-5 rubric scored by LLM judge (gemini-2.5-flash-preview-09-2025) over transcripts, aggregated into 15-second bins."
+    },
+    {
+      "name": "tool_use_pass_at_1_and_f1",
+      "definition": "v3.0: End-to-end multi-step tool execution accuracy under real human disfluent speech.",
+      "calculation": "Pass@1 (task success rate), Tool Selection F1, Argument Accuracy, Turn-take Rate, Interruption Rate (lower is better), and end-to-end latency (s)."
+    }
+  ],
+  "inference_environment": {
+    "description": "Streaming-native evaluation supporting both open-source local servers and commercial realtime APIs.",
+    "fields": {
+      "hardware": "GPU server for local open-weight models / Silero VAD / Parakeet-TDT-0.6B-v2 ASR; API for commercial models",
+      "framework": "Server-client streaming inference (v1/v1.5); WebRTC orchestrator at 48 kHz / 10 ms frames with automated gpt-realtime examiner (v2.0); v3 inference & eval pipeline (v3.0)",
+      "batch_size": "1 (real-time streaming)",
+      "concurrency": "1 session per evaluation clip/scenario",
+      "measurement_script": "https://github.com/DanielLin94144/Full-Duplex-Bench (v1_v1.5/evaluation/, v2/, v3/)"
+    }
+  },
+  "test_method": "Run the version-specific pipeline from DanielLin94144/Full-Duplex-Bench: v1.0 evaluates 4 turn-taking scenarios using Parakeet-TDT-0.6B-v2 ASR and GPT-4o relevance scoring; v1.5 plays overlapping audio (200 interruptions, 99 backchannels, side speech, 100 background speech clips) while the model speaks and classifies behavior; v2.0 conducts live multi-turn WebRTC dialogues steered by an automated examiner across Daily, Correction, Entity Tracking, and Safety; v3.0 evaluates chained API calls on 100 real disfluent recordings from 12 speakers across 4 domains (including 21 mid-utterance self-correction cases).",
+  "example_scores": {
+    "Moshi (v1.0, arXiv:2503.04721v3)": "Synthetic pause TOR 0.985, Candor pause TOR 0.980, Candor turn-taking latency 0.265 s, interruption GPT-4o score 0.765",
+    "dGSLM (v1.0, arXiv:2503.04721v3)": "Synthetic pause TOR 0.934, Candor turn-taking latency 0.352 s, interruption GPT-4o score 0.201",
+    "Freeze-Omni (v1.0, arXiv:2503.04721v3)": "Candor turn-taking latency 0.953 s",
+    "Gemini Live gemini-2.0-flash-live-001 (v1.0, arXiv:2503.04721v3)": "Synthetic pause TOR 0.255, Candor pause TOR 0.310, real turn-taking TOR 0.655, Candor turn-taking latency 1.301 s",
+    "GPT-4o Realtime 2024-12-17 preview (v1.5, arXiv:2507.23159)": "Interruption respond 78% (stop latency 0.23 s); side-talk respond 91%; background speech respond 93%",
+    "Amazon Nova Sonic (v1.5, arXiv:2507.23159)": "Backchannel resume 98%; background resume 98%; interruption resume/ignore 71% (stop latency >2 s)",
+    "Gemini Live gemini-2.0-flash-live-001 (v1.5, arXiv:2507.23159)": "Interruption resume/ignore 55% (stop latency 2.20 s)",
+    "Moshi (v1.5, arXiv:2507.23159)": "Interruption stop latency 1.16 s",
+    "Gemini Live Duplex 1 (v1.5, Google self-reported Dec 2026)": "Overall 88.4% (interruption, listener cues, background speech, side conversations)",
+    "GPT-Realtime (v3.0, arXiv:2604.04847v1 Table 2)": "Pass@1 60.0%, Tool Selection 87.6%, Argument Accuracy 68.0%, Latency 6.89 s",
+    "Gemini Live 3.1 (v3.0, arXiv:2604.04847v1 Table 2)": "Pass@1 54.0%, Tool Selection 81.7%, Argument Accuracy 58.8%, Interruption Rate 19.2%, Turn-take Rate 78.0%, Latency 4.25 s",
+    "Gemini Live 2.5 (v3.0, arXiv:2604.04847v1 Table 2)": "Pass@1 49.0%, Tool Selection 78.6%, Argument Accuracy 59.3%, Interruption Rate 14.1%, Latency 7.26 s",
+    "Cascade Whisper + GPT-4o + OpenAI TTS (v3.0, arXiv:2604.04847v1 Table 2)": "Pass@1 45.0%, Interruption Rate 33.0%, Turn-take Rate 100.0%, Latency 10.12 s",
+    "Grok (v3.0, arXiv:2604.04847v1 Table 2)": "Pass@1 43.0%, Tool Selection 79.7%, Interruption Rate 25.5%, Latency 6.65 s",
+    "Ultravox v0.7 (v3.0, arXiv:2604.04847v1 Table 2)": "Pass@1 41.0%, Tool Selection 79.4%, Argument Accuracy 51.3%, Latency 8.40 s",
+    "DuplexOne SFT (v3.0, arXiv:2612.40869 Dec 2026)": "Pass@1 56.0%, Tool F1 96.0%",
+    "DuplexOne RL (v3.0, arXiv:2612.40869 Dec 2026)": "Pass@1 55.0%, Tool F1 94.8%"
+  },
+  "notes": "English-only benchmark across v1.0-v3.0. No single hosted official leaderboard; labs run scripts independently so cross-source scores are not directly comparable (e.g., v1.0 switched ASR from CrisperWhisper to nvidia/parakeet-tdt-0.6b-v2 in June 2025). In v2.0, OpenAI gpt-realtime acts as the automated examiner and Gemini 2.5 Flash scores transcripts (human-judge Pearson r = 0.59-0.69 per April 2026 revision). Artificial Analysis previously built its Conversational Dynamics measure on a subset of v1.0/v1.5 (Speech to Speech Index v1.0/v1.1)."
+}
