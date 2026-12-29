@@ -25,4 +25,5 @@ Snapshots（历史快照）
   - `python scripts/bench/lmarena_pull.py --models "Qwen3-4B,Qwen3-8B,Qwen3-30B-A3B,Qwen3-235B-A22B" --out benchmarks/snapshots/lmarena/<ts>.json`
 
 - `mecat.json` MECAT（音频理解，Caption/QA；指标：FENSE、BLEU 等）来源：xiaomi-research/mecat
+- `full_duplex_bench.json` Full-Duplex-Bench (v1.0 / v1.5 / v2.0 / v3.0)（全双工语音对话轮次控制、重叠处理、多轮交互与真实不流畅语音工具调用评测）来源：NTU / DanielLin94144/Full-Duplex-Bench
 - gemini_eval.json Gemini 公开评测与链接汇总（MMLU/GSM8K/Arena 参考）
